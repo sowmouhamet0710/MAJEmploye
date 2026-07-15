@@ -1,6 +1,8 @@
 package main;
 
 import java.io.FileInputStream;
+import java.io.File;
+import java.io.IOException;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.List;
@@ -9,21 +11,42 @@ import java.util.Properties;
 import dao.Connexionhfsql;
 import business.FileGeneration;
 import dto.Employe;
-
+import business.SendFile;
 public class Main {
 
-	public static void main(String[] args) { 
-		String url = "jdbc:jdbcodbc:DSN=BD_IBP";
-        String user = "Admin";
-        String password = "mouhasow03";
-		Connection connection = Connexionhfsql.datasourceConnexion(url, user, password);
+	public static void main(String[] args) {
+		
+		Properties params = new Properties();
+		try (FileInputStream fis = new FileInputStream("params.properties")) {
+			params.load(fis);
+		} catch (IOException e) {
+			e.printStackTrace();
+			return;
+		}
+		
+		String dsnName = params.getProperty("connection.name");
+		String ftpAdress = params.getProperty("ftp.adress");
+		String ftpUser = params.getProperty("ftp.user");
+		String connectionUser = params.getProperty("connection.user");
+		String connectionPassword = params.getProperty("connection.password");
+		String ftpPassword = params.getProperty("ftp.password");
+		String ftpTargetDirectory = params.getProperty("ftp.targetDirectory");
+		String sourceFileLocation = params.getProperty("sourcefilelocation");
+		String targetFileDestination = params.getProperty("target.fileDestination");
+		
+		
+		String url = "jdbc:jdbcodbc:DSN=" + dsnName;
+		
+		Connection connection = Connexionhfsql.datasourceConnexion(url, connectionUser, connectionPassword);
 		try {
 			List<Employe> employes = Connexionhfsql.readEmployes(connection);
 			FileGeneration fg = new FileGeneration();
-			fg.generateCSVFile(employes);
+			File employecsv=fg.generateCSVFile(employes);
+			SendFile.sendEmployeCsvFile(connectionUser, ftpPassword, url, ftpAdress,employecsv);
 		} catch (SQLException e) {
 			e.printStackTrace();
 		}
+
 	}
 
 }

@@ -88,11 +88,6 @@ public class Employe {
     private Double domicileLongitude;
     private Integer stockTicketsRepas;
 
-    public Employe() {
-    }
-    
-    
-
 
     public Employe(String nEmploye, String nomEmploye, String adresseEmploy, String villeEmploy, LocalDate dateEntree,
 			String nLogin, Boolean pointPause, String nFonction, String nService, Integer statutEmploye,
