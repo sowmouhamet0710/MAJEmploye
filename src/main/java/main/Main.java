@@ -26,11 +26,11 @@ public class Main {
 		
 		String dsnName = params.getProperty("connection.name");
 		String ftpAdress = params.getProperty("ftp.adress");
+		int port = Integer.parseInt(params.getProperty("ftp.port"));
 		String ftpUser = params.getProperty("ftp.user");
 		String connectionUser = params.getProperty("connection.user");
 		String connectionPassword = params.getProperty("connection.password");
 		String ftpPassword = params.getProperty("ftp.password");
-		String ftpTargetDirectory = params.getProperty("ftp.targetDirectory");
 		String sourceFileLocation = params.getProperty("sourcefilelocation");
 		String targetFileDestination = params.getProperty("target.fileDestination");
 		
@@ -42,8 +42,8 @@ public class Main {
 			List<Employe> employes = Connexionhfsql.readEmployes(connection);
 			FileGeneration fg = new FileGeneration();
 			File employecsv=fg.generateCSVFile(employes);
-			SendFile.sendEmployeCsvFile(connectionUser, ftpPassword, url, ftpAdress,employecsv);
-		} catch (SQLException e) {
+			SendFile.sendEmployeCsvFile(ftpUser, ftpPassword, port, targetFileDestination,ftpAdress, employecsv);
+		} catch (Exception e) {
 			e.printStackTrace();
 		}
 
