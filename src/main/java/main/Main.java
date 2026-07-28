@@ -11,6 +11,7 @@ import java.util.Properties;
 import dao.Connexionhfsql;
 import business.FileGeneration;
 import dto.Employe;
+import dto.Service;
 import business.SendFile;
 public class Main {
 
@@ -32,8 +33,7 @@ public class Main {
 		String connectionPassword = params.getProperty("connection.password");
 		String ftpPassword = params.getProperty("ftp.password");
 		String sourceFileLocation = params.getProperty("sourcefilelocation");
-		String targetFileDestination = params.getProperty("target.fileDestination");
-		
+		String targetFileDestination = params.getProperty("target.fileDestination");		
 		
 		String url = "jdbc:jdbcodbc:DSN=" + dsnName;
 		
@@ -42,11 +42,13 @@ public class Main {
 			List<Employe> employes = Connexionhfsql.readEmployes(connection);
 			FileGeneration fg = new FileGeneration();
 			File employecsv=fg.generateCSVFile(employes);
-			SendFile.sendEmployeCsvFile(ftpUser, ftpPassword, port, targetFileDestination,ftpAdress, employecsv);
+			List<Service> services = Connexionhfsql.readServices(connection);
+			FileGeneration fgs = new FileGeneration();
+			File servicecsv = fgs.generateCSVFileServices(services);
+			SendFile.sendFile(ftpUser, ftpPassword, port, targetFileDestination,ftpAdress, List.of(employecsv, servicecsv));
 		} catch (Exception e) {
 			e.printStackTrace();
 		}
-
 	}
+} 
 
-}
