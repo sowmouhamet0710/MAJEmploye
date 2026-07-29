@@ -29,14 +29,13 @@ public class SendFile {
                 throw new FileNotFoundException("Le fichier source n'existe pas : " + file.getAbsolutePath());
             }
             try (FileInputStream inputStream = new FileInputStream(file)) {
-                boolean success = ftpClient.storeFile(ftpDestinationDirectory, inputStream);
-
+            	String fileRemotepath = ftpDestinationDirectory.concat(file.getName());
+                boolean success = ftpClient.storeFile(fileRemotepath, inputStream);
                 if (!success) {
                     String replyMessage = ftpClient.getReplyString();
                     throw new IOException("echec du transfert FTP. Message du serveur : " + replyMessage);
                 }
 		}
-        
             finally {
             if (ftpClient.isConnected()) {
                 ftpClient.logout();
