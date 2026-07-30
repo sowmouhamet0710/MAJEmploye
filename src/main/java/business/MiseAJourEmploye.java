@@ -1,21 +1,24 @@
 package business;
-
+ 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.FileReader;
 import java.io.IOException;
 import java.io.Reader;
-import java.io.FileReader;
+import java.io.InputStreamReader;
 import java.net.SocketException;
+import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.*;
 import java.util.stream.Collectors;
-
+ 
 import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVParser;
 import org.apache.commons.csv.CSVRecord;
+import org.apache.commons.io.input.BOMInputStream;
 import org.apache.commons.net.ftp.FTP;
 import org.apache.commons.net.ftp.FTPClient;
 import org.apache.commons.net.ftp.FTPReply;
@@ -73,8 +76,8 @@ public class MiseAJourEmploye {
     public static void synchroniser(Connection connection, String csvFilePath, String tableName, String keyColumn)
             throws IOException, SQLException {
 
-        try (Reader in = new FileReader(csvFilePath);
-             CSVParser parser = CSVFormat.DEFAULT.builder()
+    	try (Reader in = new FileReader(csvFilePath);
+                CSVParser parser = CSVFormat.DEFAULT.builder()
                      .setDelimiter(';')
                      .setHeader()
                      .setSkipHeaderRecord(true)
@@ -84,6 +87,7 @@ public class MiseAJourEmploye {
             List<String> headers = parser.getHeaderNames();
 
             for (CSVRecord record : parser) {
+            	System.out.println("VALEUR HEADER " +record.get("NSERVICE"));
                 String keyValue = record.get(keyColumn);
                 Map<String, String> existingRow = fetchExistingRow(connection, tableName, keyColumn, keyValue, headers);
 
@@ -101,8 +105,8 @@ public class MiseAJourEmploye {
                                             String keyColumn, String serviceColumn, Set<String> servicesCibles)
             throws IOException, SQLException {
 
-        try (Reader in = new FileReader(csvFilePath);
-             CSVParser parser = CSVFormat.DEFAULT.builder()
+    	try (Reader in = new FileReader(csvFilePath);
+                CSVParser parser = CSVFormat.DEFAULT.builder()
                      .setDelimiter(';')
                      .setHeader()
                      .setSkipHeaderRecord(true)
@@ -133,7 +137,7 @@ public class MiseAJourEmploye {
             String keyValue, List<String> headers) throws SQLException {
 
         String columns = String.join(", ", headers);
-        String sql = "SELECT " + columns + " FROM " + tableName + " WHERE " + keyColumn + " = ?";
+        String sql = "SELECT " + columns + " FROM " + tableName + " WHERE " + keyColumn + " = ?" ;
 
         try (PreparedStatement ps = connection.prepareStatement(sql)) {
             ps.setString(1, keyValue);
