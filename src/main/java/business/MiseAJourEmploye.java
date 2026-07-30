@@ -10,11 +10,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 import java.util.stream.Collectors;
 
 import org.apache.commons.csv.CSVFormat;
@@ -97,6 +93,37 @@ public class MiseAJourEmploye {
                 } else if (hasChanges(headers, record, existingRow)) {
                     update(connection, tableName, headers, keyColumn, keyValue, record);
                     System.out.println("UPDATE " + tableName + " : " + keyValue);
+                }
+            }
+        }
+    }
+    public static void synchroniserEmployes(Connection connection, String csvFilePath, String tableName,
+                                            String keyColumn, String serviceColumn, Set<String> servicesCibles)
+            throws IOException, SQLException {
+
+        try (Reader in = new FileReader(csvFilePath);
+             CSVParser parser = CSVFormat.DEFAULT.builder()
+                     .setDelimiter(';')
+                     .setHeader()
+                     .setSkipHeaderRecord(true)
+                     .build()
+                     .parse(in)) {
+
+            List<String> headers = parser.getHeaderNames();
+
+            for (CSVRecord record : parser) {
+                String nservice = normalize(record.get(serviceColumn));
+                if (!servicesCibles.contains(nservice)) {
+                    continue; // on ignore les employés hors périmètre
+                }
+
+                String keyValue = record.get(keyColumn);
+                Map<String, String> existingRow = fetchExistingRow(connection, tableName, keyColumn, keyValue, headers);
+
+                if (existingRow == null) {
+                    insert(connection, tableName, headers, record);
+                } else if (hasChanges(headers, record, existingRow)) {
+                    update(connection, tableName, headers, keyColumn, keyValue, record);
                 }
             }
         }

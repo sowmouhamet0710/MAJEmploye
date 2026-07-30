@@ -5,8 +5,11 @@ import java.io.File;
 import java.io.IOException;
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Properties;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import dao.Connexionhfsql;
 import business.FileGeneration;
@@ -62,23 +65,6 @@ public class Main {
             }
         }
 
-        Connection connectionMaj = null;
-        try {
-            List<File> files = MiseAJourEmploye.getemployesFiles(ftpUser, ftpPassword, port, targetFileDestination, ftpAdress);
 
-            connectionMaj = Connexionhfsql.datasourceConnexion(url, connectionUser, connectionPassword);
-            MiseAJourEmploye.synchroniser(connectionMaj, "services.csv", "serv_css", "NSERVICE");
-            MiseAJourEmploye.synchroniser(connectionMaj, "employes.csv", "emp_css", "NEMPLOYE");
-        } catch (Exception e) {
-            e.printStackTrace();
-        } finally {
-            try {
-                if (connectionMaj != null && !connectionMaj.isClosed()) {
-                    connectionMaj.close();
-                }
-            } catch (SQLException e) {
-                e.printStackTrace();
-            }
-        }
     }
 }
