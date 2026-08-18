@@ -51,7 +51,7 @@ public class Main {
             FileGeneration fgs = new FileGeneration();
             File servicecsv = fgs.generateCSVFileServices(services);
 
-            SendFile.sendFile(ftpUser, ftpPassword, port, targetFileDestination, ftpAdress,
+           SendFile.sendFile(ftpUser, ftpPassword, port, targetFileDestination, ftpAdress,
                     List.of(employecsv, servicecsv));
         } catch (Exception e) {
             e.printStackTrace();

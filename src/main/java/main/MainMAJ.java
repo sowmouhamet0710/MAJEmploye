@@ -1,8 +1,5 @@
 package main;
 
-import business.MiseAJourEmploye;
-import dao.Connexionhfsql;
-
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.sql.Connection;
@@ -11,6 +8,9 @@ import java.util.Arrays;
 import java.util.Properties;
 import java.util.Set;
 import java.util.stream.Collectors;
+
+import business.MiseAJourEmploye;
+import dao.Connexionhfsql;
 
 public class MainMAJ {
     public static void main(String[] args) {
@@ -37,7 +37,7 @@ public class MainMAJ {
 
         Connection connectionMaj = Connexionhfsql.datasourceConnexion(url, connectionUser, connectionPassword);
         try {
-            MiseAJourEmploye.getemployesFiles(ftpUser, ftpPassword, port, targetFileDestination, ftpAdress);
+           // MiseAJourEmploye.getemployesFiles(ftpUser, ftpPassword, port, targetFileDestination, ftpAdress);
 
             connectionMaj = Connexionhfsql.datasourceConnexion(url, connectionUser, connectionPassword);
             MiseAJourEmploye.synchroniser(connectionMaj, "services.csv", "serv_css", "NSERVICE");
