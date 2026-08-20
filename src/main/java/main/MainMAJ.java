@@ -11,6 +11,7 @@ import java.util.stream.Collectors;
 
 import business.MiseAJourEmploye;
 import dao.Connexionhfsql;
+import odbc.OdbcConnection;
 
 public class MainMAJ {
     public static void main(String[] args) {
@@ -32,27 +33,26 @@ public class MainMAJ {
         String targetFileDestination = params.getProperty("target.fileDestination");
         String servicesParam =params.getProperty("target.services");
 
-        String url = "jdbc:jdbcodbc:DSN=" + dsnName;
 
-
-        Connection connectionMaj = Connexionhfsql.datasourceConnexion(url, connectionUser, connectionPassword);
+        OdbcConnection connectionMaj = null;
         try {
-           // MiseAJourEmploye.getemployesFiles(ftpUser, ftpPassword, port, targetFileDestination, ftpAdress);
+            //MiseAJourEmploye.getemployesFiles(ftpUser, ftpPassword, port, targetFileDestination, ftpAdress);
 
-            connectionMaj = Connexionhfsql.datasourceConnexion(url, connectionUser, connectionPassword);
+            connectionMaj = Connexionhfsql.datasourceConnexion(dsnName, connectionUser, connectionPassword);
             MiseAJourEmploye.synchroniser(connectionMaj, "services.csv", "serv_css", "NSERVICE");
             Set<String> servicesCibles = Arrays.stream(servicesParam.split(","))
                     .map(String::trim)
                     .collect(Collectors.toSet());
 
-            MiseAJourEmploye.synchroniserEmployes(connectionMaj, "employes.csv", "emp_css", "NEMPLOYE", "NSERVICE", servicesCibles);        } catch (Exception e) {
+            MiseAJourEmploye.synchroniserEmployes(connectionMaj, "employes.csv", "emp_css", "NEMPLOYE", "NSERVICE", servicesCibles);        } 
+        catch (Exception e) {
             e.printStackTrace();
         } finally {
             try {
-                if (connectionMaj != null && !connectionMaj.isClosed()) {
+                if (connectionMaj != null) {
                     connectionMaj.close();
                 }
-            } catch (SQLException e) {
+            } catch (Exception e) {
                 e.printStackTrace();
             }
         }

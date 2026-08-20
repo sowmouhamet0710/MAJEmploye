@@ -1,35 +1,51 @@
 package dao;
 
-import java.sql.Connection;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+
+import com.sun.jna.Pointer;
+
 import dto.Employe;
 import dto.Service;
+import odbc.OdbcConnection;
+import odbc.OdbcPreparedStatement;
+import odbc.OdbcResultSet;
+
 import java.sql.DriverManager;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.sql.Connection;
 import java.sql.Date;
 
-public class Connexionhfsql {
+	public class Connexionhfsql {
 
-    public static Connection datasourceConnexion(String url, String user, String password) {
-        try {
-            Class.forName("cdata.jdbc.jdbcodbc.JDBCODBCDriver");
-            Connection conn = DriverManager.getConnection(url, user, password);
-            System.out.println("Connexion reussie a la base HFSQL ");
+	    public static OdbcConnection datasourceConnexion(String dsn, String user, String password) {
+	        try {
+	            // Chargement du pilote JDBC-ODBC de CData	            
+	            // Établissement de la connexion
+	            //Connection conn = DriverManager.getConnection(url, user, password);
+	            OdbcConnection conn = new OdbcConnection().connect(dsn,user,password);
+	            System.out.println("Connexion reussie a la base HFSQL via ODBC");
+	            return conn;
+	        }  
+	         catch (Exception e) {
+	            System.err.println("Erreur de connexion SQL : " + e.getMessage());
+	        }
+	        return null;
+	    }
 
-            return conn;
-        } catch (ClassNotFoundException e) {
-            System.out.println("Driver non trouve : " + e.getMessage());
-        } catch (SQLException e) {
-            System.out.println("Erreur SQL : " + e.getMessage());
-        }
-        return null;
-    }
+	    public static void main(String[] args) {
+	        // Exemple d'appel avec un DSN existant
+	        String url = "jdbc:odbc:DSN=BD_IBP;";
+	        String user = "admin";
+	        String password = "mouhasow03";
 
-    private static Integer safeGetInt(ResultSet rs, int col) throws SQLException {
+	        OdbcConnection maConnexion = datasourceConnexion(url, user, password);
+	    }
+
+    private static Integer safeGetInt(OdbcResultSet rs, int col) throws SQLException {
         String s = rs.getString(col);
         if (s == null || s.trim().isEmpty()) {
             return null;
@@ -41,7 +57,7 @@ public class Connexionhfsql {
         }
     }
 
-    private static Double safeGetDouble(ResultSet rs, int col) throws SQLException {
+    private static Double safeGetDouble(OdbcResultSet rs, int col) throws SQLException {
         String s = rs.getString(col);
         if (s == null || s.trim().isEmpty()) {
             return null;
@@ -53,7 +69,7 @@ public class Connexionhfsql {
         }
     }
 
-    private static Boolean safeGetBoolean(ResultSet rs, int col) throws SQLException {
+    private static Boolean safeGetBoolean(OdbcResultSet rs, int col) throws SQLException {
         String s = rs.getString(col);
         if (s == null || s.trim().isEmpty()) {
             return null;
@@ -62,18 +78,17 @@ public class Connexionhfsql {
         return s.equals("1") || s.equalsIgnoreCase("true");
     }
 
-    public static List<Employe> readEmployes(Connection connection) throws SQLException {
-        Statement stmt;
+    public static List<Employe> readEmployes(OdbcConnection connection) throws SQLException {
         List<Employe> employes = new ArrayList<>();
-
-        stmt = connection.createStatement();
-        ResultSet rs = stmt.executeQuery("SELECT * FROM Employe");
+        
+        OdbcPreparedStatement stmt = connection.prepareStatement("SELECT * FROM EMPLOYE");
+        OdbcResultSet rs = stmt.executeQuery();      
         while (rs.next()) {
             String NEMPLOYE = rs.getString(1);
             String NOMEMPLOYE = rs.getString(2);
             String ADRESSEEMPLOY = rs.getString(3);
             String VILLEEMPLOY = rs.getString(4);
-            Date dateEntreeSql = rs.getDate(5);
+            Date dateEntreeSql = (Date)rs.getDate(5);
             LocalDate DATEENTREE = (dateEntreeSql != null) ? dateEntreeSql.toLocalDate() : null;
             String NLOGIN = rs.getString(6);
             Boolean POINTPAUSE = safeGetBoolean(rs, 7);
@@ -90,7 +105,7 @@ public class Connexionhfsql {
             Integer BASEMENSUEL = safeGetInt(rs, 18);
             Integer POINTAGELB = safeGetInt(rs, 19);
             String NCATEGORIE = rs.getString(20);
-            Date dateSortieSql = rs.getDate(21);
+            Date dateSortieSql = (Date)rs.getDate(21);
             LocalDate DATESORTIE = (dateSortieSql != null) ? dateSortieSql.toLocalDate() : null;
             String IDEQUIPE = rs.getString(22);
             String SEXEEMPL = rs.getString(23);
@@ -107,14 +122,14 @@ public class Connexionhfsql {
             Boolean OUVERTUREPORTE = safeGetBoolean(rs, 34);
             String CATEGORIESOC = rs.getString(35);
             Boolean RETRAITE = safeGetBoolean(rs, 36);
-            Date dateSommeilSql = rs.getDate(37);
+            Date dateSommeilSql = (Date)rs.getDate(37);
             LocalDate DATESOMMEIL = (dateSommeilSql != null) ? dateSommeilSql.toLocalDate() : null;
             String SECTIONEMPLOYE = rs.getString(38);
             String CATEGORIEPOSTE = rs.getString(39);
             String ANCIENMAT = rs.getString(40);
             Boolean VEHICULE = safeGetBoolean(rs, 41);
             Boolean RESTAURATION = safeGetBoolean(rs, 42);
-            Date dateNaissanceEmplSql = rs.getDate(43);
+            Date dateNaissanceEmplSql = (Date)rs.getDate(43);
             LocalDate DATENAISSANCEEMPL = (dateNaissanceEmplSql != null) ? dateNaissanceEmplSql.toLocalDate() : null;
             Boolean OUVREPORTE2 = safeGetBoolean(rs, 44);
             String POSTE = rs.getString(45);
@@ -166,12 +181,11 @@ public class Connexionhfsql {
         return employes;
     }
 
-    public static List<Service> readServices(Connection connection) throws SQLException {
-        Statement stmt;
-        List<Service> services = new ArrayList<>();
-
-        stmt = connection.createStatement();
-        ResultSet rs = stmt.executeQuery("SELECT * FROM Services");
+    public static List<Service> readServices(OdbcConnection connection) throws SQLException {
+    	 List<Service> services = new ArrayList<>();
+         
+         OdbcPreparedStatement stmt = connection.prepareStatement("SELECT * FROM SERVICES");
+         OdbcResultSet rs = stmt.executeQuery();  
         while (rs.next()) {
             String NSERVICE = rs.getString(1);
             String NOMSERVICE = rs.getString(2);

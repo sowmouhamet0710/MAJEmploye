@@ -12,6 +12,10 @@ public class OdbcConnection {
     private boolean autoCommit = true;
     
     public void connect(String dsn) {
+        connect(dsn, null, null);
+    }
+
+    public void connect(String dsn, String user, String password) {
 
         PointerByReference envRef = new PointerByReference();
 
@@ -49,20 +53,23 @@ public class OdbcConnection {
 
         hdbc = dbcRef.getValue();
 
+        short userLen = (short) (user != null ? user.length() : 0);
+        short passLen = (short) (password != null ? password.length() : 0);
+
         check(
             ODBC.INSTANCE.SQLConnect(
                 hdbc,
                 dsn,
                 (short) dsn.length(),
-                null,
-                (short) 0,
-                null,
-                (short) 0),
+                user,
+                userLen,
+                password,
+                passLen),
             ODBC.SQL_HANDLE_DBC,
             hdbc
         );
 
-        System.out.println("Connecté à " + dsn);
+        System.out.println("ConnectÃ© Ã  " + dsn);
     }
 
     public int executeUpdate(String sql) {

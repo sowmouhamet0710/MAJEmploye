@@ -5,17 +5,14 @@ import java.io.File;
 import java.io.IOException;
 import java.sql.Connection;
 import java.sql.SQLException;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Properties;
-import java.util.Set;
-import java.util.stream.Collectors;
 
 import dao.Connexionhfsql;
 import business.FileGeneration;
-import business.MiseAJourEmploye;
 import dto.Employe;
 import dto.Service;
+import odbc.OdbcConnection;
 import business.SendFile;
 
 public class Main {
@@ -25,7 +22,7 @@ public class Main {
         try (FileInputStream fis = new FileInputStream("params.properties")) {
             params.load(fis);
         } catch (IOException e) {
-            e.printStackTrace();
+            System.err.println("Impossible de charger le fichier params.properties : " + e.getMessage());
             return;
         }
 
@@ -38,33 +35,43 @@ public class Main {
         String ftpPassword = params.getProperty("ftp.password");
         String targetFileDestination = params.getProperty("target.fileDestination");
 
-        String url = "jdbc:jdbcodbc:DSN=" + dsnName;
-
+       
+        OdbcConnection connection = Connexionhfsql.datasourceConnexion(dsnName,connectionUser, connectionPassword);
         
-        Connection connection = Connexionhfsql.datasourceConnexion(url, connectionUser, connectionPassword);
+        if (connection == null) {
+            System.err.println("Echec critique : La connexion a la base de donnees HFSQL est NULL.");
+            return;
+        }
+
         try {
+            
             List<Employe> employes = Connexionhfsql.readEmployes(connection);
             FileGeneration fg = new FileGeneration();
             File employecsv = fg.generateCSVFile(employes);
 
+            
             List<Service> services = Connexionhfsql.readServices(connection);
             FileGeneration fgs = new FileGeneration();
             File servicecsv = fgs.generateCSVFileServices(services);
 
-           SendFile.sendFile(ftpUser, ftpPassword, port, targetFileDestination, ftpAdress,
+            // Envoi FTP des fichiers générés
+            /*SendFile.sendFile(ftpUser, ftpPassword, port, targetFileDestination, ftpAdress,
                     List.of(employecsv, servicecsv));
+            
+            System.out.println("Processus termine avec succes ! Fichiers envoyes au FTP.");
+            */
         } catch (Exception e) {
+            System.err.println("Une erreur est survenue durant le traitement : ");
             e.printStackTrace();
         } finally {
             try {
-                if (connection != null && !connection.isClosed()) {
+                if (connection != null) {
                     connection.close();
+                    System.out.println("Connexion HFSQL fermee.");
                 }
-            } catch (SQLException e) {
-                e.printStackTrace();
+            } catch (Exception e) {
+                e.printStackTrace(); 
             }
         }
-
-
     }
 }
