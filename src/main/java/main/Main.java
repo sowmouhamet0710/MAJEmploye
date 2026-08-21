@@ -8,14 +8,26 @@ import java.sql.SQLException;
 import java.util.List;
 import java.util.Properties;
 
+import org.jasypt.exceptions.EncryptionOperationNotPossibleException;
+import org.jasypt.util.text.BasicTextEncryptor;
+
 import dao.Connexionhfsql;
 import business.FileGeneration;
 import dto.Employe;
 import dto.Service;
 import odbc.OdbcConnection;
+import security.Decriptage;
 import business.SendFile;
 
 public class Main {
+	static String dsnName;
+    static String ftpAdress;
+    static int port;
+    static String ftpUser;
+    static String connectionUser;
+    static String connectionPassword ;
+    static String ftpPassword;
+    static String targetFileDestination;
     public static void main(String[] args) {
 
         Properties params = new Properties();
@@ -26,16 +38,15 @@ public class Main {
             return;
         }
 
-        String dsnName = params.getProperty("connection.name");
-        String ftpAdress = params.getProperty("ftp.adress");
-        int port = Integer.parseInt(params.getProperty("ftp.port"));
-        String ftpUser = params.getProperty("ftp.user");
-        String connectionUser = params.getProperty("connection.user");
-        String connectionPassword = params.getProperty("connection.password");
-        String ftpPassword = params.getProperty("ftp.password");
-        String targetFileDestination = params.getProperty("target.fileDestination");
-
-       
+        
+			try {
+				loadParameters(params);
+			} catch (EncryptionOperationNotPossibleException e) {
+				e.printStackTrace();
+			} catch (IOException e) {
+				e.printStackTrace();
+			}
+		
         OdbcConnection connection = Connexionhfsql.datasourceConnexion(dsnName,connectionUser, connectionPassword);
         
         if (connection == null) {
@@ -72,6 +83,20 @@ public class Main {
             } catch (Exception e) {
                 e.printStackTrace(); 
             }
-        }
+        } 
     }
+
+    private static void loadParameters(Properties params) throws IOException, EncryptionOperationNotPossibleException {
+    	BasicTextEncryptor bte = new BasicTextEncryptor();
+    	bte.setPassword("C5S_DSi"); 
+
+    dsnName = bte.decrypt(Decriptage.getressourceBuddlecripteCast(params, "connection.name"));
+    ftpAdress =bte.decrypt(Decriptage.getressourceBuddlecripteCast(params, "ftp.adress"));
+    port = 	Integer.parseInt (Decriptage.getressourceBuddlecripteCast(params, "ftp.port"));
+    ftpUser = bte.decrypt(Decriptage.getressourceBuddlecripteCast(params, "ftp.user"));
+    connectionUser = bte.decrypt(Decriptage.getressourceBuddlecripteCast(params, "connection.user"));
+    connectionPassword = bte.decrypt(Decriptage.getressourceBuddlecripteCast(params, "connection.password"));
+    ftpPassword = bte.decrypt(Decriptage.getressourceBuddlecripteCast(params, "ftp.password"));
+    targetFileDestination=Decriptage.getressourceBuddlecripteCast(params, "target.fileDestination");
+	}
 }

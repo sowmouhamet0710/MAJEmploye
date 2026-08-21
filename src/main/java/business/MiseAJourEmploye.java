@@ -211,6 +211,8 @@ public class MiseAJourEmploye {
             Set<String> servicesCibles)
             throws IOException, SQLException {
 
+    	System.out.println("Services cibles attendus : " + servicesCibles);
+    	
         try (
             Reader in = new FileReader(csvFilePath);
 

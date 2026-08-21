@@ -2,20 +2,35 @@ package main;
 
 import java.io.FileInputStream;
 import java.io.IOException;
-import java.sql.Connection;
-import java.sql.SQLException;
 import java.util.Arrays;
 import java.util.Properties;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import org.jasypt.exceptions.EncryptionOperationNotPossibleException;
+import org.jasypt.util.text.BasicTextEncryptor;
+
 import business.MiseAJourEmploye;
 import dao.Connexionhfsql;
 import odbc.OdbcConnection;
+import security.Decriptage;
 
 public class MainMAJ {
+
+    static String dsnName;
+    static String ftpAdress;
+    static int port;
+    static String ftpUser;
+    static String connectionUser;
+    static String connectionPassword;
+    static String ftpPassword;
+    static String targetFileDestination;
+    static String servicesParam;
+
     public static void main(String[] args) {
+
         Properties params = new Properties();
+
         try (FileInputStream fis = new FileInputStream("params.properties")) {
             params.load(fis);
         } catch (IOException e) {
@@ -23,29 +38,30 @@ public class MainMAJ {
             return;
         }
 
-        String dsnName = params.getProperty("connection.name");
-        String ftpAdress = params.getProperty("ftp.adress");
-        int port = Integer.parseInt(params.getProperty("ftp.port"));
-        String ftpUser = params.getProperty("ftp.user");
-        String connectionUser = params.getProperty("connection.user");
-        String connectionPassword = params.getProperty("connection.password");
-        String ftpPassword = params.getProperty("ftp.password");
-        String targetFileDestination = params.getProperty("target.fileDestination");
-        String servicesParam =params.getProperty("target.services");
-
+        try {
+			loadParameters(params);
+		} catch (EncryptionOperationNotPossibleException e) {
+			e.printStackTrace();
+		} catch (IOException e) {
+			e.printStackTrace();
+		}
 
         OdbcConnection connectionMaj = null;
-        try {
-            //MiseAJourEmploye.getemployesFiles(ftpUser, ftpPassword, port, targetFileDestination, ftpAdress);
 
-            connectionMaj = Connexionhfsql.datasourceConnexion(dsnName, connectionUser, connectionPassword);
-            MiseAJourEmploye.synchroniser(connectionMaj, "services.csv", "serv_css", "NSERVICE");
+        try {
+            //MiseAJourEmploye.getemployesFiles(ftpUser,ftpPassword,port,targetFileDestination,ftpAdress);
+
+            connectionMaj = Connexionhfsql.datasourceConnexion(dsnName,connectionUser,connectionPassword);
+
+            MiseAJourEmploye.synchroniser(connectionMaj,"services.csv","serv_css","NSERVICE");
+
             Set<String> servicesCibles = Arrays.stream(servicesParam.split(","))
                     .map(String::trim)
                     .collect(Collectors.toSet());
 
-            MiseAJourEmploye.synchroniserEmployes(connectionMaj, "employes.csv", "emp_css", "NEMPLOYE", "NSERVICE", servicesCibles);        } 
-        catch (Exception e) {
+            MiseAJourEmploye.synchroniserEmployes(connectionMaj,"employes.csv","emp_css","NEMPLOYE","NSERVICE",servicesCibles);
+
+        } catch (Exception e) {
             e.printStackTrace();
         } finally {
             try {
@@ -57,4 +73,23 @@ public class MainMAJ {
             }
         }
     }
+
+
+    private static void loadParameters(Properties params) throws IOException, EncryptionOperationNotPossibleException {
+        BasicTextEncryptor bte = new BasicTextEncryptor();
+        bte.setPassword("C5S_DSi");
+        
+
+        dsnName = bte.decrypt(Decriptage.getressourceBuddlecripteCast(params,"connection.name"));
+        ftpAdress = bte.decrypt(Decriptage.getressourceBuddlecripteCast(params,"ftp.adress"));
+        port =Integer.parseInt(params.getProperty("target.services").trim());
+        ftpUser =bte.decrypt(Decriptage.getressourceBuddlecripteCast(params,"ftp.user"));
+        connectionUser =bte.decrypt(Decriptage.getressourceBuddlecripteCast(params,"connection.user"));
+        connectionPassword =bte.decrypt(Decriptage.getressourceBuddlecripteCast(params,"connection.password"));
+        ftpPassword =bte.decrypt(Decriptage.getressourceBuddlecripteCast(params,"ftp.password"));
+        targetFileDestination =params.getProperty("target.fileDestination").trim();
+        servicesParam = params.getProperty("target.services").trim();
+
+    }
+    
 }

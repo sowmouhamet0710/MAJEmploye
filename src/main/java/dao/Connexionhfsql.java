@@ -20,6 +20,7 @@ import java.sql.Connection;
 import java.sql.Date;
 
 	public class Connexionhfsql {
+	
 
 	    public static OdbcConnection datasourceConnexion(String dsn, String user, String password) {
 	        try {
@@ -81,7 +82,7 @@ import java.sql.Date;
     public static List<Employe> readEmployes(OdbcConnection connection) throws SQLException {
         List<Employe> employes = new ArrayList<>();
         
-        OdbcPreparedStatement stmt = connection.prepareStatement("SELECT * FROM EMPLOYE");
+        OdbcPreparedStatement stmt = connection.prepareStatement("SELECT * FROM EMPLOYE WHERE SOMMEIL = 0");
         OdbcResultSet rs = stmt.executeQuery();      
         while (rs.next()) {
             String NEMPLOYE = rs.getString(1);
