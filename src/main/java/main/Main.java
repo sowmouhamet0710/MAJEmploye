@@ -66,11 +66,11 @@ public class Main {
             File servicecsv = fgs.generateCSVFileServices(services);
 
             // Envoi FTP des fichiers générés
-            /*SendFile.sendFile(ftpUser, ftpPassword, port, targetFileDestination, ftpAdress,
-                    List.of(employecsv, servicecsv));
+            SendFile.sendFile(ftpUser, ftpPassword, port, targetFileDestination, ftpAdress,
+                    List.of(employecsv,servicecsv));
             
             System.out.println("Processus termine avec succes ! Fichiers envoyes au FTP.");
-            */
+
         } catch (Exception e) {
             System.err.println("Une erreur est survenue durant le traitement : ");
             e.printStackTrace();
@@ -92,11 +92,11 @@ public class Main {
 
     dsnName = bte.decrypt(Decriptage.getressourceBuddlecripteCast(params, "connection.name"));
     ftpAdress =bte.decrypt(Decriptage.getressourceBuddlecripteCast(params, "ftp.adress"));
-    port = 	Integer.parseInt (Decriptage.getressourceBuddlecripteCast(params, "ftp.port"));
+    port = 	Integer.parseInt (Decriptage.getressourceBuddleCast(params, "ftp.port"));
     ftpUser = bte.decrypt(Decriptage.getressourceBuddlecripteCast(params, "ftp.user"));
     connectionUser = bte.decrypt(Decriptage.getressourceBuddlecripteCast(params, "connection.user"));
     connectionPassword = bte.decrypt(Decriptage.getressourceBuddlecripteCast(params, "connection.password"));
     ftpPassword = bte.decrypt(Decriptage.getressourceBuddlecripteCast(params, "ftp.password"));
-    targetFileDestination=Decriptage.getressourceBuddlecripteCast(params, "target.fileDestination");
+    targetFileDestination=Decriptage.getressourceBuddleCast(params, "target.fileDestination");
 	}
 }

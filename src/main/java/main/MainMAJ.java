@@ -49,8 +49,7 @@ public class MainMAJ {
         OdbcConnection connectionMaj = null;
 
         try {
-            //MiseAJourEmploye.getemployesFiles(ftpUser,ftpPassword,port,targetFileDestination,ftpAdress);
-
+            MiseAJourEmploye.getemployesFiles(ftpUser,ftpPassword,port,targetFileDestination,ftpAdress);
             connectionMaj = Connexionhfsql.datasourceConnexion(dsnName,connectionUser,connectionPassword);
 
             MiseAJourEmploye.synchroniser(connectionMaj,"services.csv","serv_css","NSERVICE");
@@ -82,7 +81,7 @@ public class MainMAJ {
 
         dsnName = bte.decrypt(Decriptage.getressourceBuddlecripteCast(params,"connection.name"));
         ftpAdress = bte.decrypt(Decriptage.getressourceBuddlecripteCast(params,"ftp.adress"));
-        port =Integer.parseInt(params.getProperty("target.services").trim());
+        port =Integer.parseInt(params.getProperty("ftp.port").trim());
         ftpUser =bte.decrypt(Decriptage.getressourceBuddlecripteCast(params,"ftp.user"));
         connectionUser =bte.decrypt(Decriptage.getressourceBuddlecripteCast(params,"connection.user"));
         connectionPassword =bte.decrypt(Decriptage.getressourceBuddlecripteCast(params,"connection.password"));
