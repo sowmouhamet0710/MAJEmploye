@@ -22,7 +22,8 @@ public class SendFile {
             boolean loggedIn = ftpClient.login(user, ftpPassword);
 
             if (!loggedIn) {
-                throw new IOException("Échec de l'authentification FTP");
+                throw new IOException("Echec de l'authentification FTP");
+    
             }
             ftpClient.enterLocalPassiveMode();
 
@@ -43,7 +44,7 @@ public class SendFile {
                     boolean success = ftpClient.storeFile(fileRemotepath, inputStream);
                     if (!success) {
                         String replyMessage = ftpClient.getReplyString();
-                        throw new IOException("échec du transfert FTP. Message du serveur : " + replyMessage);
+                        throw new IOException("echec du transfert FTP. Message du serveur : " + replyMessage);
                     }
                 }
             }

@@ -1,0 +1,275 @@
+ Projet Pointage
+
+ 1. Présentation
+
+Pointage est un logiciel Java permettant d'assurer un échange de données entre une base HFSQL accessible via ODBC, des fichiers CSV et un serveur FTP.
+
+Le projet réalise principalement deux traitements :
+
+1. Extraction et génération
+   - Connexion à la base HFSQL via ODBC.
+   - Lecture des employés et des services.
+   - Génération de `employes.csv` et `services.csv`.
+   - Envoi des fichiers générés vers un répertoire FTP.
+
+2. Mise à jour
+   - Téléchargement de employes.csv et services.csv depuis le FTP.
+   - Synchronisation des services avec la table serv_css.
+   - Synchronisation des employés avec la table emp_css.
+   - Les employés peuvent être filtrés selon les services définis dans target.services.
+
+ 2. Architecture du projet
+
+L'application est organisée en plusieurs packages :
+
+src/main/java/
+│
+├── business/
+│   ├── FileGeneration.java
+│   ├── MiseAJourEmploye.java
+│   └── SendFile.java
+│
+├── dao/
+│   └── Connexionhfsql.java
+│
+├── dto/
+│   ├── Employe.java
+│   └── Service.java
+│
+├── main/
+│   ├── Main.java
+│   └── MainMAJ.java
+│
+├── odbc/
+│   ├── ODBC.java
+│   ├── OdbcConnection.java
+│   ├── OdbcCreateStatement.java
+│   ├── OdbcPreparedStatement.java
+│   └── OdbcResultSet.java
+│
+├── security/
+│   ├── Criptage.java
+│   └── Decriptage.java
+│
+└── testHyperfile/
+    ├── MiseAJourEmploye.java
+    ├── TestHFSQL.java
+    ├── TestHFSQL2.java
+    └── TestTransaction.java
+```
+
+Rôle des principales classes
+
+	Classe Rôle 
+Main  Lance l'extraction HFSQL, génère les CSV et les envoie sur le FTP 
+MainMAJ Télécharge les CSV depuis le FTP et met à jour les tables HFSQL 
+Connexionhfsql Gère les lectures de données dans HFSQL 
+FileGeneration Génère les fichiers CSV 
+MiseAJourEmploye Télécharge les fichiers et réalise les synchronisations 
+SendFile Envoie les fichiers vers le serveur FTP
+Employe DTO représentant un employé 
+Service DTO représentant un service
+OdbcConnection Gère la connexion ODBC native
+OdbcPreparedStatement Gère les requêtes préparées ODBC
+OdbcResultSet Permet de parcourir les résultats ODBC 
+ODBC Déclare les fonctions et constantes de l'API ODBC Windows 
+Criptage Exemple/utilitaire lié au chiffrement Jasypt 
+Decriptage Récupère les propriétés utilisées par le mécanisme de déchiffrement
+
+ 3. Technologies utilisees
+
+Le projet utilise :
+
+-Java 9
+-Maven
+-HFSQL
+-ODBC Windows
+-JNA pour appeler l'API ODBC native Windows
+-Jasypt 1.9.3 pour le chiffrement/déchiffrement
+-Apache Commons CSV 1.14.1 pour la lecture et l'écriture des CSV
+-Apache Commons Net 3.13.0 pour les transferts FTP
+Les dépendances sont déclarées dans pom.xml.
+
+ 4. Fonctionnement général
+4.1. Traitement Main
+
+Le traitement suit cette logique :
+
+params.properties
+      
+Chargement des paramètres
+     
+Déchiffrement des paramètres sensibles
+       
+		Connexion HFSQL via ODBC
+      
+Lecture EMPLOYE     Lecture SERVICES
+       
+employes.csv       services.csv
+      
+Envoi FTP
+
+La classe Connexionhfsql exécute notamment :
+
+SELECT * FROM EMPLOYE WHERE SOMMEIL = 0
+Ainsi, les employés dont `SOMMEIL` est actif ne sont pas récupérés lors de la génération du fichier `employes.csv`.
+Les services sont récupérés avec :
+SELECT * FROM SERVICES
+
+4.2. Traitement MainMAJ
+
+Le traitement de mise à jour suit cette logique :
+
+
+params.properties
+      
+Chargement / déchiffrement
+       
+Connexion FTP
+        employes.csv
+        services.csv
+             
+        Connexion HFSQL
+            
+ synchroniser()   synchroniserEmployes()
+    
+   serv_css          emp_css
+
+Synchronisation des services
+
+MiseAJourEmploye.synchroniser(connectionMaj,"services.csv","serv_css","NSERVICE");
+
+ lit services.csv ;
+ recherche chaque service dans serv_css à partir de NSERVICE ;
+ effectue un INSERT si le service n'existe pas ;
+ effectue un UPDATE si le service existe mais que ses valeurs ont changé.
+
+Synchronisation des employés
+
+MiseAJourEmploye.synchroniserEmployes(connectionMaj,"employes.csv","emp_css","NEMPLOYE","NSERVICE",servicesCibles);
+Les employés sont filtrés à partir de NSERVICE.On peut nottament avoir l'exemple
+target.services=00114
+Ainsi ce qui signifie que seuls les employés dont NSERVICE correspond à 00114 sont traités.
+
+ 6. Configuration
+
+Le fichier params.properties contient les parametres nécessaires à l'application.
+
+Structure :
+properties
+
+target.name=...
+target.fileDestination=\\SAVEBORNE\\employes.csv
+target.services=00114
+connection.name=...
+connection.user=...
+connection.password=...
+ftp.user=...
+ftp.password=...
+ftp.adress=...
+ftp.port=21
+sourcefilelocation=...
+target.fileDestination.service=\\SAVEBORNE\\services.csv
+
+Desciption des Paramètres principaux
+
+connection.name DSN utilisé pour la connexion HFSQL 
+connection.user Utilisateur HFSQL
+connection.password Mot de passe HFSQL
+ftp.adress Adresse du serveur FTP
+ftp.port Port FTP
+ftp.user Utilisateur FTP
+ftp.password Mot de passe FTP
+target.fileDestination Répertoire distant utilisé pour les fichiers 
+target.services Services à traiter lors de la synchronisation des employés 
+sourcefilelocation Emplacement source d'un fichier CSV
+target.fileDestination.service Destination du fichier des services
+
+ 7. Gestion du chiffrement
+
+Les paramètres sensibles sont chiffrés avec Jasypt.
+
+Le projet utilise :
+
+BasicTextEncryptor bte = new BasicTextEncryptor();
+bte.setPassword("C5S_DSi");
+
+Les valeurs chiffrées sont récupérées avec :
+
+Decriptage.getressourceBuddlecripteCast(
+    params,
+    "connection.name"
+);
+
+ 8. Connexion ODBC
+
+Le projet utilise le driver ODBC et donc odbc.ODBC pour charger directement la bibliothèque Windows :
+ODBC INSTANCE = Native.load("odbc32", ODBC.class);
+OdbcConnection utilise ensuite les fonctions natives telles que :
+SQLAllocHandle
+SQLSetEnvAttr
+SQLConnect
+SQLExecDirect
+SQLPrepare
+SQLExecute
+SQLBindParameter
+SQLFetch
+SQLGetData
+SQLGetDiagRec
+SQLDisconnect
+
+JNA sert d'interface entre Java et l'API ODBC native de Windows.
+
+ 9. Exécution
+
+Génération des fichiers
+
+Lancer :
+main.Main
+
+Le programme :
+
+1. charge params.properties ;
+2. déchiffre les paramètres nécessaires ;
+3. se connecte à HFSQL ;
+4. récupère les employés actifs ;
+5. génère employes.csv ;
+6. récupère les services ;
+7. génère services.csv ;
+8. envoie les deux fichiers au serveur en format FTP.
+
+ Mise à jour de la base
+
+Lancer :
+main.MainMAJ
+
+Le programme :
+
+1. charge encore params.properties ;
+2. déchiffre les paramètres nécessaires ;
+3. télécharge employes.csv et services.csv depuis le serveur FTP ;
+4. se connecte à HFSQL ;
+5. synchronise services.csv avec serv_css ;
+6. filtre les employés selon target.services ;
+7. synchronise les employés dans employes.csv avec emp_css.
+
+ 10. Synchronisation des données
+Synchronisation des services
+Pour les services, la clé utilisée pour identifier chaque enregistrement est NSERVICE. Le programme compare cette valeur avec celle présente dans la table serv_css afin de déterminer si le service existe déjà. S’il n’existe pas, il est ajouté ; s’il existe et que certaines informations ont changé, il est mis à jour.
+
+Synchronisation des employés
+Pour les employés, la clé de synchronisation est NEMPLOYE. Avant de traiter un employé, le programme vérifie que son NSERVICE fait partie des services définis dans servicesCibles. Si ce n’est pas le cas, l’employé est ignoré. Si son service est autorisé, le programme recherche ensuite l’employé dans la table emp_css à partir de son NEMPLOYE. S’il n’existe pas encore, il est inséré dans la table. S’il existe déjà, les données du fichier CSV sont comparées avec celles de la base et un UPDATE est effectué uniquement lorsqu’une modification est détectée.
+
+
+ 11. Prérequis
+Java 9+ (le pom.xml cible source/target = 9)
+Maven
+Windows avec :
+Client HFSQL installé
+Un DSN ODBC configuré pointant vers la base HFSQL
+Accès réseau à un serveur FTP (upload et/ou download selon le flux)
+Dépendances (résolues automatiquement par Maven) :
+org.apache.commons:commons-csv:1.14.1
+commons-net:commons-net:3.13.0
+net.java.dev.jna:jna:5.14.0
+org.jasypt:jasypt:1.9.3
